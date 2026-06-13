@@ -1,58 +1,47 @@
 {
+  description = "A development environment with Hugo, Node.js, and Yarn";
+
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
-    systems.url = "github:nix-systems/default";
-    devenv.url = "github:cachix/devenv";
-    devenv.inputs.nixpkgs.follows = "nixpkgs";
   };
 
   outputs =
-    {
-      self,
-      nixpkgs,
-      devenv,
-      systems,
-      ...
-    }@inputs:
+    { self, nixpkgs }:
     let
-      forEachSystem = nixpkgs.lib.genAttrs (import systems);
+      # Supported systems for the development environment
+      supportedSystems = [
+        "x86_64-linux"
+        "aarch64-linux"
+        "x86_64-darwin"
+        "aarch64-darwin"
+      ];
+
+      # Helper function to generate an attrset for each system
+      forAllSystems = f: nixpkgs.lib.genAttrs supportedSystems (system: f system);
     in
     {
-      packages = forEachSystem (system: {
-        devenv-up = self.devShells.${system}.default.config.procfileScript;
-      });
-
-      devShells = forEachSystem (
+      devShells = forAllSystems (
         system:
         let
-          pkgs = nixpkgs.legacyPackages.${system};
+          pkgs = import nixpkgs { inherit system; };
         in
         {
-          default = devenv.lib.mkShell {
-            inherit inputs pkgs;
-            modules = [
-              {
-                # https://devenv.sh/packages/
-                packages = with pkgs; [
-                  hugo
-                  nodejs-slim
-                  yarn
-                ];
-
-                # https://devenv.sh/scripts/
-                scripts.build.exec = "yarn run build";
-
-                # https://devenv.sh/languages/
-                # languages.nix.enable = true;
-
-                # https://devenv.sh/pre-commit-hooks/
-                # pre-commit.hooks.shellcheck.enable = true;
-
-                # https://devenv.sh/processes/
-                process.manager.implementation = "overmind";
-                processes.serve.exec = "yarn run dev";
-              }
+          default = pkgs.mkShell {
+            # Packages to install in the environment
+            buildInputs = with pkgs; [
+              hugo
+              nodejs
+              yarn
             ];
+
+            # Shell aliases and environment setup
+            shellHook = ''
+              echo "Development environment loaded!"
+              echo "Available tools:"
+              echo "Hugo: $(hugo version)"
+              echo "Node: $(node --version)"
+              echo "Yarn: $(yarn --version)"
+            '';
           };
         }
       );
