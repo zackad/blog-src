@@ -1,0 +1,12 @@
+{{ define "main" }}
+<div class="post-content">
+  <h1 class="post-title">404 — Page not found</h1>
+  <p>The page you requested could not be found.</p>
+  <p>
+    <a href="{{ .Site.Home.RelPermalink }}">Return home</a>
+    {{ with .Site.GetPage "/posts" }}
+    or <a href="{{ .RelPermalink }}">browse the archives</a>
+    {{ end }}
+  </p>
+</div>
+{{ end }}
